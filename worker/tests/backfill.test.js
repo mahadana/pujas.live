@@ -188,6 +188,27 @@ describe("backfillRecordings", () => {
   });
 });
 
+describe("write gating", () => {
+  test.each([undefined, false, "false", 1, "true"])(
+    "apply = %p does not write",
+    async (apply) => {
+      withVideos([stream("a", 2)]);
+      const knex = makeKnex();
+      await backfillChannel(knex, mockYt, channel, { ...options, apply });
+      expect(knex.inserted).toHaveLength(0);
+    }
+  );
+
+  test("backfillRecordings without apply does not write", async () => {
+    mockYt.getUploadsFromChannelId.mockResolvedValue([{ videoId: "a" }]);
+    mockYt.getVideoDataFromVideoIds.mockResolvedValue({ a: stream("a", 2) });
+    const knex = makeKnex([], [{ id: 2, title: "t", channelUrl: "u" }]);
+    const total = await backfillRecordings(knex, { now: NOW });
+    expect(total.wouldCreate).toBe(1);
+    expect(knex.inserted).toHaveLength(0);
+  });
+});
+
 describe("parseArgs", () => {
   test("defaults to a dry run", () => {
     expect(parseArgs([])).toEqual({ apply: false });
@@ -200,6 +221,17 @@ describe("parseArgs", () => {
   test("rejects unknown and invalid arguments", () => {
     expect(() => parseArgs(["--aply"])).toThrow();
     expect(() => parseArgs(["--days", "abc"])).toThrow();
+    for (const args of [
+      ["--apply=false"],
+      ["--dry-run"],
+      ["--days"],
+      ["--days", "--apply"],
+      ["--days", "0"],
+      ["--days", "-3"],
+      ["--per-channel"],
+    ]) {
+      expect(() => parseArgs(args)).toThrow();
+    }
   });
 });
 

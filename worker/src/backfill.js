@@ -79,7 +79,7 @@ export const backfillChannel = async (
     }
     const values = makeRecordingValuesFromData(data);
     const startAt = data.liveStreamingDetails.actualStartTime;
-    if (!apply) {
+    if (apply !== true) {
       out.info(`  would create ${videoId} ${startAt} ${values.title}`);
       result.wouldCreate++;
       continue;
@@ -105,7 +105,7 @@ export const backfillChannel = async (
 export const backfillRecordings = async (knex, options = {}) => {
   const opts = { now: new Date(), ...options };
   out.info(
-    `Backfill (${opts.apply ? "APPLY" : "dry run"}): last ` +
+    `Backfill (${opts.apply === true ? "APPLY" : "dry run"}): last ` +
       `${opts.days ?? DEFAULT_DAYS} days, up to ` +
       `${opts.perChannel ?? DEFAULT_PER_CHANNEL} per channel`
   );
@@ -133,9 +133,9 @@ export const backfillRecordings = async (knex, options = {}) => {
     await yt.destroy();
   }
   logger.info(
-    `Backfill done: ${opts.apply ? "applied" : "dry run"} ${JSON.stringify(
-      total
-    )}`
+    `Backfill done: ${
+      opts.apply === true ? "applied" : "dry run"
+    } ${JSON.stringify(total)}`
   );
   out.info(`Done: ${JSON.stringify(total)}`);
   return total;
@@ -171,7 +171,7 @@ if (require.main === module) {
       await knex.destroy();
     }
   })().catch((error) => {
-    console.error(error);
+    console.error(cleanMessage(error.stack || error));
     process.exitCode = 1;
   });
 }
