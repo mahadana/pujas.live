@@ -24,7 +24,11 @@ const run = async (cmd) => {
 };
 
 export const processErrorCheck = async () => {
-  const result = await run("cd /app && grep -lr error: logs/worker || true");
+  // Only look at logs written in the last day so one old error doesn't send an
+  // email every day until the 14 day log rotation removes it.
+  const result = await run(
+    "cd /app && find logs/worker -type f -mtime -1 -exec grep -l error: {} + || true"
+  );
   const files = result.split("\n").filter((l) => l.trim());
   if (files.length) {
     const urls = files.map((file) => `${frontendUrl}/${file}`);

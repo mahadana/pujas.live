@@ -65,6 +65,9 @@ Usage: ./task <service> [command...]
 
 ## Captchas, YouTube
 
+For how the worker finds livestreams, and how it keeps YouTube requests (and
+bandwidth) reasonable, see [worker/README.md](worker/README.md).
+
 A few additional steps are required to work with captchas and YouTube when
 developing locally.
 

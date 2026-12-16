@@ -42,6 +42,14 @@ cd /opt/plausible
 docker-compose ps
 ```
 
+## YouTube Polling
+
+The worker looks up each channel's current or upcoming stream from its YouTube
+`/live` page, and remembers the answer for `LIVE_LOOKUP_CACHE_SECONDS` seconds
+(default 300) to keep bandwidth low. To change it, set the variable in the
+server's `.env` and recreate the worker with `docker-compose up -d worker`. See
+[worker/README.md](../worker/README.md) for the reasoning and the trade-offs.
+
 ## Backup / Restore
 
 Once per day, the database and the uploads directory are automatically copied to

@@ -4,13 +4,26 @@ import fetch from "cross-fetch";
 
 import Cache from "@/cache";
 
-import {
-  getYouTubeEmbedStreamUrlFromChannelId,
-  getYouTubeVideoIdFromUrl,
-} from "shared/youtube";
+import { getYouTubeChannelLiveUrlFromChannelId } from "shared/youtube";
 
 const DEFAULT_CACHE_PREFIX = "worker-cache";
 const DEFAULT_CACHE_TIMEOUT = 60; // seconds
+
+const CHANNEL_ID_REGEX = /^UC[-\w]{22}$/;
+
+// A canonical link to a watch page means there is a live or upcoming stream.
+const WATCH_CANONICAL_REGEX = /^(?:https?:)?\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([-\w]+)/;
+// A canonical link to the channel itself means there is no live or upcoming
+// stream (YouTube serves the channel page instead).
+const CHANNEL_CANONICAL_REGEX = /^(?:https?:)?\/\/(?:www\.)?youtube\.com\/(?:channel\/|c\/|user\/|@)/;
+
+// Sent only on youtube.com HTML requests, never to the googleapis.com API.
+const YOUTUBE_PAGE_HEADERS = {
+  "Accept-Language": "en-US,en;q=0.9",
+  "User-Agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+};
 
 class YouTube {
   constructor({
@@ -46,6 +59,10 @@ class YouTube {
     if (this.cache) {
       cacheKey = this._makeCacheKey("getChannelIdFromUrl:" + url);
       channelId = await this.cache.get(cacheKey);
+      // A failed lookup is cached as the string "false"; return a real false.
+      if (channelId === "false") {
+        return false;
+      }
       if (channelId) {
         return channelId;
       }
@@ -53,7 +70,9 @@ class YouTube {
     if (!channelId) {
       const s = type !== undefined ? type : "";
       const webUrl = `https://www.youtube.com/${s}${arg}`;
-      const html = await this.getTextFromUrl(webUrl);
+      const html = await this.getTextFromUrl(webUrl, {
+        headers: YOUTUBE_PAGE_HEADERS,
+      });
       const $ = cheerio.load(html);
       const nodes = $('meta[itemprop="channelId"]');
       channelId = nodes.first().attr("content") || false;
@@ -75,26 +94,38 @@ class YouTube {
     return JSON.parse(await this.getTextFromUrl(url));
   }
 
+  // Returns the video ID of the channel's current or upcoming live stream, or
+  // false if the channel has none. Throws if the page can't be understood
+  // (for example a consent page or a layout change) so callers can tell
+  // "no stream" apart from "unknown".
   async getLatestVideoIdFromChannelId(channelId) {
-    const url = getYouTubeEmbedStreamUrlFromChannelId(channelId);
-    const html = await this.getTextFromUrl(url);
-    const $ = cheerio.load(html);
-    const nodes = $('link[rel="canonical"]');
-    const videoUrl = nodes.first().attr("href");
-    if (videoUrl) {
-      const videoId = getYouTubeVideoIdFromUrl(videoUrl);
-      if (videoId !== "live_stream") {
-        return videoId;
-      }
+    if (!CHANNEL_ID_REGEX.test(String(channelId))) {
+      return false;
     }
-    return false;
+    const url = getYouTubeChannelLiveUrlFromChannelId(channelId);
+    const html = await this.getTextFromUrl(url, {
+      headers: YOUTUBE_PAGE_HEADERS,
+    });
+    const $ = cheerio.load(html);
+    const canonical = $('link[rel="canonical"]').first().attr("href");
+    if (!canonical) {
+      throw new Error(`No canonical link found at ${url}`);
+    }
+    const watchMatch = canonical.match(WATCH_CANONICAL_REGEX);
+    if (watchMatch) {
+      return watchMatch[1];
+    }
+    if (CHANNEL_CANONICAL_REGEX.test(canonical)) {
+      return false;
+    }
+    throw new Error(`Unexpected canonical link ${canonical} at ${url}`);
   }
 
-  async getTextFromUrl(url) {
+  async getTextFromUrl(url, options) {
     if (this.cache) {
-      return await this._getCachedTextFromUrl(url);
+      return await this._getCachedTextFromUrl(url, options);
     } else {
-      return await this._getTextFromUrl(url);
+      return await this._getTextFromUrl(url, options);
     }
   }
 
@@ -118,18 +149,18 @@ class YouTube {
     return result;
   }
 
-  async _getCachedTextFromUrl(url) {
+  async _getCachedTextFromUrl(url, options) {
     const key = this._makeCacheKey(url);
     let data = await this.cache.get(key);
     if (data === null) {
-      data = await this._getTextFromUrl(url);
+      data = await this._getTextFromUrl(url, options);
       this.cache.setex(key, this.cacheTimeout, data);
     }
     return data;
   }
 
-  async _getTextFromUrl(url) {
-    const response = await fetch(url);
+  async _getTextFromUrl(url, { headers } = {}) {
+    const response = await fetch(url, headers ? { headers } : undefined);
     if (response.ok) {
       return await response.text();
     } else {

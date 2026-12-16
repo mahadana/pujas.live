@@ -60,6 +60,8 @@ services:
     environment:
       ADMIN_EMAIL: ${ADMIN_EMAIL?}
       FRONTEND_URL: ${FRONTEND_URL?}
+      # Seconds to remember each channel's live stream lookup (see worker/README.md)
+      LIVE_LOOKUP_CACHE_SECONDS: ${LIVE_LOOKUP_CACHE_SECONDS:-300}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS?}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME?}
       SITE_NAME: ${SITE_NAME?}

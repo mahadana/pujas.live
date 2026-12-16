@@ -1,9 +1,16 @@
 const {
+  getYouTubeChannelLiveUrlFromChannelId,
   getYouTubeEmbedStreamUrlFromChannelId,
   getYouTubeEmbedVideoUrlFromVideoId,
   getYouTubeVideoIdFromUrl,
   getYouTubeVideoUrlFromVideoId,
 } = require("shared/youtube");
+
+test("getYouTubeChannelLiveUrlFromChannelId", () => {
+  expect(
+    getYouTubeChannelLiveUrlFromChannelId("UCGLC-euAIB3gHdPkTWNfg8g")
+  ).toBe("https://www.youtube.com/channel/UCGLC-euAIB3gHdPkTWNfg8g/live");
+});
 
 test("getYouTubeEmbedStreamUrlFromChannelId", () => {
   expect(

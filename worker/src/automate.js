@@ -38,7 +38,37 @@ const getChannels = async (knex) => {
   return channels;
 };
 
-const getVideoIdsFromChannels = async (channels) => {
+// Finding a channel's current or upcoming stream means downloading a large
+// YouTube page (about 320 KB compressed), so each channel's answer is
+// remembered in memory for a few minutes instead of being looked up on every
+// run. Whether a known stream is live right now still comes from the YouTube
+// API on every run. See "Polling and bandwidth" in worker/README.md.
+const DEFAULT_LIVE_LOOKUP_CACHE_SECONDS = 5 * 60;
+const liveLookupCache = new Map(); // YouTube channel ID -> { videoId, at }
+
+const getLiveLookupCacheMs = () => {
+  const seconds = parseFloat(process.env.LIVE_LOOKUP_CACHE_SECONDS);
+  return (
+    (Number.isFinite(seconds) && seconds >= 0
+      ? seconds
+      : DEFAULT_LIVE_LOOKUP_CACHE_SECONDS) * 1000
+  );
+};
+
+export const resetLiveLookupCache = () => liveLookupCache.clear();
+
+// Errors are not cached, so a failed lookup is retried on the next run.
+const getLatestVideoId = async (yt, ytChannelId) => {
+  const cached = liveLookupCache.get(ytChannelId);
+  if (cached && Date.now() - cached.at < getLiveLookupCacheMs()) {
+    return cached.videoId;
+  }
+  const videoId = await yt.getLatestVideoIdFromChannelId(ytChannelId);
+  liveLookupCache.set(ytChannelId, { videoId, at: Date.now() });
+  return videoId;
+};
+
+export const getVideoIdsFromChannels = async (channels) => {
   logger.info(`Pass 2: get YouTube video ids from channels`);
   const videoIds = [];
   const yt = new YouTube();
@@ -47,14 +77,18 @@ const getVideoIdsFromChannels = async (channels) => {
     for (const channel of channels) {
       logger.info(`  channel id = ${channel.id}, title = ${channel.title}`);
       channel.videoId = false;
+      // Set when we could not tell whether the channel is live, so its
+      // current activeStream must be left alone instead of cleared.
+      channel.videoIdUnknown = false;
       try {
         const ytChannelId = await cyt.getChannelIdFromUrl(channel.channelUrl);
         logger.info(`    ytChannelId = ${ytChannelId}`);
         if (!ytChannelId) {
           logger.warn(`    aborting (no ytChannelId)...`);
+          channel.videoIdUnknown = true;
           continue;
         }
-        const videoId = await yt.getLatestVideoIdFromChannelId(ytChannelId);
+        const videoId = await getLatestVideoId(yt, ytChannelId);
         logger.info(`    videoId = ${videoId}`);
         if (videoId) {
           channel.videoId = videoId;
@@ -62,6 +96,7 @@ const getVideoIdsFromChannels = async (channels) => {
         }
       } catch (error) {
         logger.error(`    got error: ${error.message}`);
+        channel.videoIdUnknown = true;
       }
     }
   } finally {
@@ -70,8 +105,14 @@ const getVideoIdsFromChannels = async (channels) => {
   return _.uniq(videoIds);
 };
 
-const getYouTubeDatas = async (videoIds) => {
+// Returns an object of video data keyed by video ID (empty if no channel is
+// live), or false if the data could not be fetched.
+export const getYouTubeDatas = async (videoIds) => {
   logger.info(`Pass 3: get latest YouTube data for channels`);
+  if (!videoIds || videoIds.length === 0) {
+    logger.info(`  no live or upcoming videos`);
+    return {};
+  }
   const yt = new YouTube();
   let datas;
   try {
@@ -89,7 +130,7 @@ const getYouTubeDatas = async (videoIds) => {
   return datas;
 };
 
-const updateChannels = async (knex, channels, datas) => {
+export const updateChannels = async (knex, channels, datas) => {
   logger.info(`Pass 4: update channels with latest data`);
   for (const channel of channels) {
     const videoId = channel.videoId;
@@ -97,6 +138,10 @@ const updateChannels = async (knex, channels, datas) => {
       `  channel id = ${channel.id}, ` +
         `videoId = ${channel.videoId}, title = ${channel.title}`
     );
+    if (channel.videoIdUnknown) {
+      logger.warn(`    live status unknown, leaving as is...`);
+      continue;
+    }
     if (videoId) {
       const data = datas[videoId];
       if (data) {
