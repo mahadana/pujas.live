@@ -149,6 +149,40 @@ class YouTube {
     return result;
   }
 
+  // Returns recent uploads (newest first) from the channel's uploads playlist
+  // as [{ videoId, publishedAt }], stopping once items are older than `since`
+  // (a Date) or after `maxPages` pages of 50. Costs 1 API quota unit per page.
+  async getUploadsFromChannelId(channelId, { since, maxPages = 4 } = {}) {
+    if (!this.apiKey || !CHANNEL_ID_REGEX.test(String(channelId))) {
+      return [];
+    }
+    const playlistId = "UU" + channelId.slice(2);
+    const uploads = [];
+    let pageToken = "";
+    for (let page = 0; page < maxPages; page++) {
+      const url =
+        `https://www.googleapis.com/youtube/v3/playlistItems` +
+        `?part=contentDetails&maxResults=50&playlistId=${playlistId}` +
+        (pageToken ? `&pageToken=${pageToken}` : "") +
+        `&key=${this.apiKey}`;
+      const data = await this.getJsonFromUrl(url);
+      let reachedSince = false;
+      for (const item of data.items || []) {
+        const publishedAt = item.contentDetails?.videoPublishedAt;
+        if (since && publishedAt && new Date(publishedAt) < since) {
+          reachedSince = true;
+          break;
+        }
+        uploads.push({ videoId: item.contentDetails?.videoId, publishedAt });
+      }
+      pageToken = data.nextPageToken;
+      if (reachedSince || !pageToken) {
+        break;
+      }
+    }
+    return uploads.filter((u) => u.videoId);
+  }
+
   async _getCachedTextFromUrl(url, options) {
     const key = this._makeCacheKey(url);
     let data = await this.cache.get(key);

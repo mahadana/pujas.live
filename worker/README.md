@@ -101,6 +101,29 @@ curl -sL -A "Mozilla/5.0" https://www.youtube.com/channel/<id>/live \
 the tests with any non-empty `YOUTUBE_API_KEY` set; the download step needs one
 even for web pages.
 
+## Backfilling recordings
+
+Recordings are only created when the worker sees a stream, so any period when
+detection was down (for example Oct 2025 to Dec 2026) has no recordings.
+`src/backfill.js` fills the gap from each channel's YouTube uploads playlist:
+it keeps finished livestreams that started in the last N days, skips videos
+that already have a recording (matched by video ID), and inserts the rest with
+the same values the worker uses. Pass 5 keeps them up to date afterwards.
+
+It is a dry run unless `--apply` is given. On the server:
+
+```
+cd /opt/pujas.live/server
+docker-compose exec worker node build/backfill.js --days 28
+docker-compose exec worker node build/backfill.js --days 28 --apply
+```
+
+Options: `--days N` (default 28), `--per-channel M` (newest M streams per
+channel, default 10, which is what a channel page shows). It is safe to run
+twice. It costs about 2 to 4 YouTube API quota units per channel. Output goes to
+the terminal; only a summary line is written to the worker log. To undo a run,
+delete the recordings it printed as created.
+
 ## Backlog
 
 - **Back off on repeated failures.** Lookup errors are not cached, so if
