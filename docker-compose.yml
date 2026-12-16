@@ -5,6 +5,10 @@ services:
     image: node:14-bullseye
     command: /app/docker/start backend
     env_file: .env
+    environment:
+      # Native modules without prebuilt binaries (e.g. sqlite3 on arm64) build
+      # from source, and this image only ships python3, not "python".
+      npm_config_python: /usr/bin/python3
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-1337}:1337"
     restart: unless-stopped
@@ -21,6 +25,7 @@ services:
     image: node:14-bullseye
     command: /app/docker/start frontend
     environment:
+      npm_config_python: /usr/bin/python3
       NEXT_PUBLIC_BACKEND_URL: ${BACKEND_URL:-http://localhost:1337}
       NEXT_PUBLIC_HCAPTCHA_SITE_KEY: ${HCAPTCHA_SITE_KEY:-}
       NEXT_PUBLIC_PLAUSIBLE_DOMAIN_KEY: ${PLAUSIBLE_DOMAIN_KEY:-localhost}
@@ -60,6 +65,8 @@ services:
     image: node:14-bullseye
     command: /app/docker/start worker
     env_file: .env
+    environment:
+      npm_config_python: /usr/bin/python3
     restart: unless-stopped
     volumes:
       - .:/app:delegated

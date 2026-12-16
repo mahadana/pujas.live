@@ -18,11 +18,6 @@ INSTALL_MARKER=node_modules/.install-complete
 if [ ! -f "$INSTALL_MARKER" ] || \
    [ $(ls ../shared/node_modules | wc -l) = 0 ]; then
   echo "Installing node modules..."
-  # Native modules without prebuilt binaries (e.g. sqlite3 on arm64) are built
-  # from source, and newer Debian images only ship python3, not "python".
-  if command -v python3 > /dev/null; then
-    export npm_config_python="$(command -v python3)"
-  fi
   npm install --silent
   touch "$INSTALL_MARKER"
 fi
