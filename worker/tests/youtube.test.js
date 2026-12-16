@@ -124,7 +124,10 @@ describe("fixtures", () => {
     test("invalid", exp("bubble", false));
     test("playlist", exp("PLovEdNVTK2lGAgk12lyJzjfr4vAxK8XQP", false));
     // Abhayagiri had an upcoming scheduled stream when this was recorded.
-    test("live or upcoming stream", exp("UCFAuQ5fmYYVv5_Dim0EQpVA", "Bt3Prs2HzB0"));
+    test(
+      "live or upcoming stream",
+      exp("UCFAuQ5fmYYVv5_Dim0EQpVA", "Bt3Prs2HzB0")
+    );
     // Pacific Hermitage had no stream, so YouTube served the channel page.
     test("no stream", exp("UCXQFa-qxHE26J_B5i22HCwA", false));
     // The fixture is a page with no canonical link (like a consent page).
