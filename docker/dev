@@ -11,10 +11,15 @@ SERVICE="$1"
 
 cd "/app/$SERVICE"
 
-if [ $(ls node_modules | wc -l) = 0 ] || \
+# The marker is written only after a successful install, so an install that
+# failed or was interrupted is retried on the next start.
+INSTALL_MARKER=node_modules/.install-complete
+
+if [ ! -f "$INSTALL_MARKER" ] || \
    [ $(ls ../shared/node_modules | wc -l) = 0 ]; then
   echo "Installing node modules..."
   npm install --silent
+  touch "$INSTALL_MARKER"
 fi
 
 if [ "$SERVICE" = backend ] && [ $(ls build | wc -l) = 0 ]; then

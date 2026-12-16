@@ -46,6 +46,23 @@ Usage: ./task <service> [command...]
   Clean containers, cache, etc...   ./task clean
 ```
 
+## Development Notes
+
+- Node, npm and test commands run inside the containers, so use `./task`
+  (for example `./task backend install`, `./task test`) rather than running
+  them on the host.
+- The dev containers use `node:14-bullseye`, which also works on Apple Silicon.
+  Production is built from the Dockerfiles in `backend/`, `frontend/` and
+  `worker/`, which still use `node:14`.
+- `docker/dev` installs node modules on start when
+  `node_modules/.install-complete` is missing, and writes that marker only
+  after a successful install. If you run `./task install` by hand and it fails,
+  rerun it before restarting, since a leftover marker makes the next start skip
+  the install.
+- To reset a broken install, run `docker-compose down`, remove the
+  `*_nm` and `*_snm` volumes (see `docker volume ls`), then
+  `docker-compose up`.
+
 ## Captchas, YouTube
 
 A few additional steps are required to work with captchas and YouTube when
