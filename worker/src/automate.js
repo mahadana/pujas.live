@@ -38,6 +38,36 @@ const getChannels = async (knex) => {
   return channels;
 };
 
+// Finding a channel's current or upcoming stream means downloading a large
+// YouTube page (about 320 KB compressed), so each channel's answer is
+// remembered in memory for a few minutes instead of being looked up on every
+// run. Whether a known stream is live right now still comes from the YouTube
+// API on every run. See "Polling and bandwidth" in worker/README.md.
+const DEFAULT_LIVE_LOOKUP_CACHE_SECONDS = 5 * 60;
+const liveLookupCache = new Map(); // YouTube channel ID -> { videoId, at }
+
+const getLiveLookupCacheMs = () => {
+  const seconds = parseFloat(process.env.LIVE_LOOKUP_CACHE_SECONDS);
+  return (
+    (Number.isFinite(seconds) && seconds >= 0
+      ? seconds
+      : DEFAULT_LIVE_LOOKUP_CACHE_SECONDS) * 1000
+  );
+};
+
+export const resetLiveLookupCache = () => liveLookupCache.clear();
+
+// Errors are not cached, so a failed lookup is retried on the next run.
+const getLatestVideoId = async (yt, ytChannelId) => {
+  const cached = liveLookupCache.get(ytChannelId);
+  if (cached && Date.now() - cached.at < getLiveLookupCacheMs()) {
+    return cached.videoId;
+  }
+  const videoId = await yt.getLatestVideoIdFromChannelId(ytChannelId);
+  liveLookupCache.set(ytChannelId, { videoId, at: Date.now() });
+  return videoId;
+};
+
 export const getVideoIdsFromChannels = async (channels) => {
   logger.info(`Pass 2: get YouTube video ids from channels`);
   const videoIds = [];
@@ -58,7 +88,7 @@ export const getVideoIdsFromChannels = async (channels) => {
           channel.videoIdUnknown = true;
           continue;
         }
-        const videoId = await yt.getLatestVideoIdFromChannelId(ytChannelId);
+        const videoId = await getLatestVideoId(yt, ytChannelId);
         logger.info(`    videoId = ${videoId}`);
         if (videoId) {
           channel.videoId = videoId;

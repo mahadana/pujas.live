@@ -3,6 +3,7 @@ import {
   getVideoIdsFromChannels,
   getYouTubeDatas,
   processAutomations,
+  resetLiveLookupCache,
   updateChannels,
 } from "@/automate";
 
@@ -23,6 +24,12 @@ jest.mock("@/logger", () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetLiveLookupCache();
+  delete process.env.LIVE_LOOKUP_CACHE_SECONDS;
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe("getYouTubeDatas", () => {
@@ -68,6 +75,68 @@ describe("getVideoIdsFromChannels", () => {
       [3, false, true],
       [4, false, true],
     ]);
+  });
+});
+
+describe("getVideoIdsFromChannels lookup cache", () => {
+  const makeChannel = () => ({ id: 1, title: "one", channelUrl: "u1" });
+
+  beforeEach(() => {
+    mockYt.getChannelIdFromUrl.mockResolvedValue("UC-u1");
+  });
+
+  test("reuses a recent answer, even 'no stream', until it expires", async () => {
+    const now = jest.spyOn(Date, "now");
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue(false);
+
+    now.mockReturnValue(1000000);
+    await getVideoIdsFromChannels([makeChannel()]);
+    now.mockReturnValue(1000000 + 299 * 1000); // within the 5 minute default
+    await getVideoIdsFromChannels([makeChannel()]);
+    expect(mockYt.getLatestVideoIdFromChannelId).toHaveBeenCalledTimes(1);
+
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue("video1");
+    now.mockReturnValue(1000000 + 301 * 1000); // expired
+    const channel = makeChannel();
+    expect(await getVideoIdsFromChannels([channel])).toEqual(["video1"]);
+    expect(mockYt.getLatestVideoIdFromChannelId).toHaveBeenCalledTimes(2);
+    expect(channel.videoId).toBe("video1");
+  });
+
+  test("does not cache errors", async () => {
+    mockYt.getLatestVideoIdFromChannelId
+      .mockRejectedValueOnce(new Error("No canonical link found"))
+      .mockResolvedValueOnce("video1");
+
+    const first = makeChannel();
+    await getVideoIdsFromChannels([first]);
+    expect(first.videoIdUnknown).toBe(true);
+
+    const second = makeChannel();
+    await getVideoIdsFromChannels([second]);
+    expect(second.videoIdUnknown).toBe(false);
+    expect(second.videoId).toBe("video1");
+    expect(mockYt.getLatestVideoIdFromChannelId).toHaveBeenCalledTimes(2);
+  });
+
+  test("LIVE_LOOKUP_CACHE_SECONDS=0 turns the cache off", async () => {
+    process.env.LIVE_LOOKUP_CACHE_SECONDS = "0";
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue(false);
+    await getVideoIdsFromChannels([makeChannel()]);
+    await getVideoIdsFromChannels([makeChannel()]);
+    expect(mockYt.getLatestVideoIdFromChannelId).toHaveBeenCalledTimes(2);
+  });
+
+  test("LIVE_LOOKUP_CACHE_SECONDS sets how long answers are kept", async () => {
+    process.env.LIVE_LOOKUP_CACHE_SECONDS = "60";
+    const now = jest.spyOn(Date, "now");
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue(false);
+
+    now.mockReturnValue(1000000);
+    await getVideoIdsFromChannels([makeChannel()]);
+    now.mockReturnValue(1000000 + 61 * 1000);
+    await getVideoIdsFromChannels([makeChannel()]);
+    expect(mockYt.getLatestVideoIdFromChannelId).toHaveBeenCalledTimes(2);
   });
 });
 
