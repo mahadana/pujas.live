@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Install node modules
         run: npm clean-install
@@ -20,7 +20,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:latest
+        image: postgres:13
         env:
           POSTGRES_DB: strapi
           POSTGRES_PASSWORD: strapi
@@ -33,27 +33,22 @@ jobs:
           - 6379:6379
 
     strategy:
+      fail-fast: false
       matrix:
         service: [backend, frontend, shared, worker]
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js 14.x
-        uses: actions/setup-node@v1
+        uses: actions/setup-node@v4
         with:
           node-version: "14"
+          cache: npm
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
 
       - name: Setup hostnames
         run: echo '127.0.0.1 postgres redis' | sudo tee -a /etc/hosts
-
-      - name: Cache npm
-        uses: actions/cache@v2
-        with:
-          path: ~/.npm
-          key: npm-${{ matrix.service }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            npm-${{ matrix.service }}-
 
       - name: Setup environment
         run: bash .github/workflows/setup-env.sh
