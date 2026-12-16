@@ -155,7 +155,7 @@ export const updateChannels = async (knex, channels, datas) => {
   }
 };
 
-const makeRecordingValuesFromData = (data) => {
+export const makeRecordingValuesFromData = (data) => {
   const startAt =
     data.liveStreamingDetails?.actualStartTime ||
     data.liveStreamingDetails?.scheduledStartTime ||
