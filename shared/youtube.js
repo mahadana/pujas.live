@@ -1,5 +1,9 @@
 const isNil = require("lodash/isNil");
 
+const getYouTubeChannelLiveUrlFromChannelId = (channelId) => {
+  return `https://www.youtube.com/channel/${channelId}/live`;
+};
+
 const getYouTubeEmbedStreamUrlFromChannelId = (channelId) => {
   return `https://www.youtube.com/embed/live_stream?channel=${channelId}`;
 };
@@ -29,6 +33,7 @@ const getYouTubeVideoUrlFromVideoId = (videoId, options = {}) => {
 };
 
 module.exports = {
+  getYouTubeChannelLiveUrlFromChannelId,
   getYouTubeEmbedStreamUrlFromChannelId,
   getYouTubeEmbedVideoUrlFromVideoId,
   getYouTubeVideoIdFromUrl,

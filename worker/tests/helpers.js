@@ -15,7 +15,7 @@ const cleanHtml = (html) => {
 
 // Mock download functionality with a fixture cache to speed up tests
 // and to aid debugging.
-export const getTextFromFixtureOrUrl = async (url) => {
+export const getTextFromFixtureOrUrl = async (url, options) => {
   const fixturePath = path.join(fixtureDir, encodeURIComponent(url));
   try {
     return (await fs.readFile(fixturePath)).toString();
@@ -28,7 +28,7 @@ export const getTextFromFixtureOrUrl = async (url) => {
     throw new Error("YOUTUBE_API_KEY not defined in worker/.env");
   }
   const apiUrl = url.replace("__MOCK_API_KEY__", apiKey);
-  let text = await new YouTube()._getTextFromUrl(apiUrl);
+  let text = await new YouTube()._getTextFromUrl(apiUrl, options);
   if (text.slice(0, 10).includes("DOCTYPE")) {
     text = cleanHtml(text);
   }

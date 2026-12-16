@@ -122,8 +122,23 @@ describe("fixtures", () => {
 
     test("null", exp(null, false));
     test("invalid", exp("bubble", false));
-    test("correct", exp("UCFAuQ5fmYYVv5_Dim0EQpVA", "I0l5KDDIA0E"));
     test("playlist", exp("PLovEdNVTK2lGAgk12lyJzjfr4vAxK8XQP", false));
+    // Abhayagiri had an upcoming scheduled stream when this was recorded.
+    test("live or upcoming stream", exp("UCFAuQ5fmYYVv5_Dim0EQpVA", "Bt3Prs2HzB0"));
+    // Pacific Hermitage had no stream, so YouTube served the channel page.
+    test("no stream", exp("UCXQFa-qxHE26J_B5i22HCwA", false));
+    // The fixture is a page with no canonical link (like a consent page).
+    test("page without canonical link throws", async () => {
+      await expect(
+        yt.getLatestVideoIdFromChannelId("UCnoCanonicalLinkPage000")
+      ).rejects.toThrow(/No canonical link/);
+    });
+    // The fixture is a page whose canonical is neither a watch nor a channel URL.
+    test("unexpected canonical link throws", async () => {
+      await expect(
+        yt.getLatestVideoIdFromChannelId("UCunexpectedCanonical000")
+      ).rejects.toThrow(/Unexpected canonical/);
+    });
   });
 
   describe("getVideoDataFromVideoIds", () => {
