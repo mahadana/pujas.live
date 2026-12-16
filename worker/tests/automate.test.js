@@ -1,6 +1,8 @@
+import db from "@/db";
 import {
   getVideoIdsFromChannels,
   getYouTubeDatas,
+  processAutomations,
   updateChannels,
 } from "@/automate";
 
@@ -12,6 +14,7 @@ const mockYt = {
 };
 
 jest.mock("@/youtube", () => jest.fn().mockImplementation(() => mockYt));
+jest.mock("@/db", () => ({ __esModule: true, default: { init: jest.fn() } }));
 jest.mock("@/logger", () => ({
   error: jest.fn(),
   info: jest.fn(),
@@ -118,6 +121,83 @@ describe("updateChannels", () => {
       { id: 1, title: "idle", videoId: false, activeStream: null },
     ];
     await updateChannels(knex, channels, {});
+    expect(updates).toEqual([]);
+  });
+});
+
+describe("processAutomations", () => {
+  // A fake knex that returns the given channels for the channels query, no
+  // recordings for any other query, and records channel updates.
+  const makeKnex = (channels) => {
+    const updates = [];
+    let table;
+    const chain = {
+      select: () => chain,
+      from: (name) => {
+        table = name;
+        return chain;
+      },
+      leftJoin: () => chain,
+      where: () => chain,
+      whereNotNull: () => chain,
+      whereIn: () => chain,
+      orderBy: () => chain,
+      limit: () => chain,
+      then: (resolve, reject) =>
+        Promise.resolve(table === "channels" ? channels : []).then(
+          resolve,
+          reject
+        ),
+    };
+    const knex = (name) => ({
+      update: (values) => ({
+        where: async (column, value) => {
+          updates.push({ table: name, values, column, value });
+        },
+      }),
+    });
+    Object.assign(knex, chain, { destroy: jest.fn() });
+    return { knex, updates };
+  };
+
+  const makeChannel = () => ({
+    id: 1,
+    title: "Abhayagiri",
+    channelUrl: "https://www.youtube.com/c/Abhayagiri",
+    activeStream: 2395,
+  });
+
+  test("clears a stale activeStream when no channel is live", async () => {
+    const { knex, updates } = makeKnex([makeChannel()]);
+    db.init.mockReturnValue(knex);
+    mockYt.getChannelIdFromUrl.mockResolvedValue("UCFAuQ5fmYYVv5_Dim0EQpVA");
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue(false);
+
+    await processAutomations();
+
+    expect(mockYt.getVideoDataFromVideoIds).not.toHaveBeenCalled();
+    expect(updates).toEqual([
+      {
+        table: "channels",
+        values: { activeStream: null },
+        column: "id",
+        value: 1,
+      },
+    ]);
+  });
+
+  test("does not clear anything when the YouTube API call fails", async () => {
+    const { knex, updates } = makeKnex([makeChannel()]);
+    db.init.mockReturnValue(knex);
+    mockYt.getChannelIdFromUrl.mockResolvedValue("UCFAuQ5fmYYVv5_Dim0EQpVA");
+    mockYt.getLatestVideoIdFromChannelId.mockResolvedValue("live-video");
+    mockYt.getVideoDataFromVideoIds.mockRejectedValue(new Error("quota"));
+
+    await processAutomations();
+
+    expect(mockYt.getVideoDataFromVideoIds).toHaveBeenCalledWith([
+      "live-video",
+    ]);
     expect(updates).toEqual([]);
   });
 });
