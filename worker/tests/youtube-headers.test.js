@@ -48,3 +48,31 @@ describe("request headers", () => {
     expect(options).toBeUndefined();
   });
 });
+
+describe("getChannelIdFromUrl cache", () => {
+  test("a cached failed lookup returns false, not the string", async () => {
+    const cache = {
+      get: async () => "false",
+      setex: jest.fn(),
+      quit: jest.fn(),
+    };
+    const yt = new YouTube({ cache });
+    expect(await yt.getChannelIdFromUrl("https://youtube.com/c/nobody")).toBe(
+      false
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test("a cached channel ID is returned as is", async () => {
+    const cache = {
+      get: async () => "UCFAuQ5fmYYVv5_Dim0EQpVA",
+      setex: jest.fn(),
+      quit: jest.fn(),
+    };
+    const yt = new YouTube({ cache });
+    expect(
+      await yt.getChannelIdFromUrl("https://youtube.com/c/abhayagiri")
+    ).toBe("UCFAuQ5fmYYVv5_Dim0EQpVA");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

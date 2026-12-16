@@ -59,6 +59,10 @@ class YouTube {
     if (this.cache) {
       cacheKey = this._makeCacheKey("getChannelIdFromUrl:" + url);
       channelId = await this.cache.get(cacheKey);
+      // A failed lookup is cached as the string "false"; return a real false.
+      if (channelId === "false") {
+        return false;
+      }
       if (channelId) {
         return channelId;
       }

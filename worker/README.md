@@ -100,3 +100,17 @@ curl -sL -A "Mozilla/5.0" https://www.youtube.com/channel/<id>/live \
 [tests/README.md](tests/README.md). To re-record a fixture, delete it and run
 the tests with any non-empty `YOUTUBE_API_KEY` set; the download step needs one
 even for web pages.
+
+## Backlog
+
+- **Back off on repeated failures.** Lookup errors are not cached, so if
+  YouTube serves a consent page, a bot check or a 429, the worker retries every
+  channel every minute (about 3.2 GB/day inbound and a log line per channel per
+  minute) and can get the server's IP blocked sooner. Add per-channel
+  exponential backoff (for example 1, 2, 4 ... up to 30 minutes), reset on
+  success, and log once when backing off instead of every minute.
+- **Canary for YouTube page changes.** A daily GitHub Actions job that fetches a
+  known channel's `/live` page and fails if there is no canonical link, so a
+  YouTube change is noticed without watching the site.
+- **Better error email.** `errorcheck.js` only links log files; include the
+  matching error lines.
