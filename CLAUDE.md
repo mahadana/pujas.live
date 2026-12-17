@@ -29,6 +29,9 @@ that succeeds but crashes at start takes the site down.
 - Never push or merge without the user asking. The user merges PRs.
 - Production images are old-Docker friendly: use Debian **bullseye** based
   images, not bookworm (`redis:latest` already broke this host). Pin versions.
+- A manual rollback (`docker tag <svc>:rollback <svc>:latest && docker-compose
+  up -d --no-build <svc>`) is undone by the next push of **any** branch, because
+  the webhook rebuilds `main`. Merge the revert PR to `main` promptly.
 - Public logs: https://pujas.live/logs/deploy/ and /logs/worker/. After a
   merge, check the deploy log finished before judging the result.
 

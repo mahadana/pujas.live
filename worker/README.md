@@ -114,6 +114,11 @@ parsed 40 times in a loop:
 | Node 24, cheerio 1.x, no cap | about 540 MB (the heap grows to fill the host) |
 | Node 24, `--max-old-space-size=192` (what the image uses) | about 350 MB |
 
+A longer simulation of the real workload (7 channels in sequence, the page
+round-tripped through Redis like the cache does, 420 parses) under the 192 MB
+cap peaked at about 148 MB of live heap and 342 MB RSS with no crash. It also
+survived at 128 MB, so 192 MB leaves a margin.
+
 So the Dockerfile sets `NODE_OPTIONS=--max-old-space-size=192`. If the worker
 ever crashes with "JavaScript heap out of memory", raise that value rather than
 removing it. A cheaper long-term option is to find the canonical link with a

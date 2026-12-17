@@ -5,7 +5,7 @@
     "core-js": "^3.51.0",
     "cross-fetch": "^3.0.6",
     "knex": "^0.95.1",
-    "nodemailer": "^10.6.7",
+    "nodemailer": "^10.6.6",
     "pg": "^8.5.1",
     "redis": "^3.0.2",
     "regenerator-runtime": "^0.14.1",
