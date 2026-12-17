@@ -9,8 +9,8 @@ RUN mkdir -p /app/shared /app/worker && \
 WORKDIR /app/worker
 USER node
 
-COPY --chown=node:node shared/package*.json /app/shared/
-COPY --chown=node:node worker/package*.json /app/worker/
+COPY --chown=node:node shared/package*.json shared/.npmrc /app/shared/
+COPY --chown=node:node worker/package*.json worker/.npmrc /app/worker/
 # npm 7+ links ../shared without installing its dependencies, so install both.
 RUN (cd /app/shared && npm clean-install --silent) && \
     npm clean-install --silent
@@ -34,8 +34,8 @@ ENV NODE_ENV=production
 # "Memory" in worker/README.md.
 ENV NODE_OPTIONS=--max-old-space-size=192
 
-COPY --chown=node:node shared/package*.json /app/shared/
-COPY --chown=node:node worker/package*.json /app/worker/
+COPY --chown=node:node shared/package*.json shared/.npmrc /app/shared/
+COPY --chown=node:node worker/package*.json worker/.npmrc /app/worker/
 RUN (cd /app/shared && npm clean-install --silent --omit=dev) && \
     npm clean-install --silent --omit=dev
 

@@ -57,6 +57,15 @@ that succeeds but crashes at start takes the site down.
   `docker/dev` and CI install `shared` separately. Don't bump `shared`'s
   dependencies casually: the frontend and backend use it too (a newer
   `slugify` already changed URLs).
+- Never run `npm install`/`npm update` in `shared/` with npm 7+: it rewrites
+  `shared/package-lock.json` to a format npm 6 cannot read, which breaks the CI
+  job and builds for the services still on Node 14. Use `npm ci` there.
+- Supply chain: `worker/.npmrc` and `shared/.npmrc` set `ignore-scripts=true`
+  (explicit `npm run`/`start`/`test` still work) and `min-release-age=7` (npm
+  11+ skips versions published in the last 7 days; npm 6 ignores it). For an
+  urgent fix use `--min-release-age=0`. The backend (Strapi's upload plugin
+  needs `sharp`'s install script, tests need `sqlite3`) and frontend are not
+  covered yet; they get it with their upgrades.
 - The worker image caps the V8 heap (`NODE_OPTIONS` in its Dockerfile) because
   the droplet has only 2 GB of RAM. See "Memory" in `worker/README.md`.
 
