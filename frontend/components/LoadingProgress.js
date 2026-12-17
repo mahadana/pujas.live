@@ -31,7 +31,7 @@ const LoadingProgress = ({ loading }) => {
         unmountOnExit
       >
         <Box className={classes.root}>
-          <img src="/_next/image?url=%2Fmonk.png&w=128&q=75" alt="patience" />
+          <img src="/monk.png" alt="patience" />
         </Box>
       </Fade>
     </NoSsr>
