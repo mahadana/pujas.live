@@ -126,7 +126,9 @@ services:
       - caddy_config:/config
 
   mail:
-    image: mahadana/mail:latest
+    # Pinned to the digest that was running on 2026-12-16 so a deploy can't
+    # silently pull a new version (see CLAUDE.md). Bump deliberately.
+    image: mahadana/mail@sha256:3dbf688779bced20f74f0d76bc324c5bd77fdbb62fa5bb55405c1efb4ba40114
     environment:
       MAIL_RELAY_HOST: ${MAIL_RELAY_HOST?}
       MAIL_RELAY_PORT: ${MAIL_RELAY_PORT?}
@@ -139,7 +141,8 @@ services:
   #
 
   plausible:
-    image: plausible/analytics:latest
+    # Pinned to the digest that was running on 2026-12-16 (was :latest).
+    image: plausible/analytics@sha256:cd5f75e1399073669b13b4151cc603332a825324d0b8f13dfc9de9112a3c68a1
     command: sh -c "sleep 10 && /entrypoint.sh db createdb && /entrypoint.sh db migrate && /entrypoint.sh db init-admin && /entrypoint.sh run"
     depends_on:
       - plausible_clickhouse
@@ -164,7 +167,8 @@ services:
       - plausible_geoip:/geoip:ro
 
   plausible_clickhouse:
-    image: yandex/clickhouse-server:latest
+    # Pinned to the digest that was running on 2026-12-16 (was :latest).
+    image: yandex/clickhouse-server@sha256:1cbf75aabe1e2cc9f62d1d9929c318a59ae552e2700e201db985b92a9bcabc6e
     restart: unless-stopped
     ulimits:
       nofile:
@@ -176,7 +180,8 @@ services:
       - ./clickhouse/clickhouse-user-config.xml:/etc/clickhouse-server/users.d/logging.xml:ro
 
   plausible_geoip:
-    image: maxmindinc/geoipupdate:latest
+    # Pinned to the digest that was running on 2026-12-16 (was :latest).
+    image: maxmindinc/geoipupdate@sha256:51e70dd6f16cd3e4d845ac02d09940b10772a75b9d741427d235a78570923c1d
     environment:
       GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID?}
       GEOIPUPDATE_EDITION_IDS: GeoLite2-Country
