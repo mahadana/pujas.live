@@ -17,6 +17,10 @@ $FRONTEND_DOMAIN {
     root * /logs
     file_server browse
   }
+  # The Next.js image optimizer is not used by the site and has critical RCE
+  # advisories on Next 10. Block it, including odd path spellings.
+  @next_image path_regexp next_image (?i)^/+_next/+image
+  respond @next_image 404
   reverse_proxy /hooks/* $FRONTEND_DOMAIN:9000
   reverse_proxy frontend:3000
 }
