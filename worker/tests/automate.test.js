@@ -205,9 +205,7 @@ describe("updateChannels", () => {
   });
 
   test("an existing stream updates its recording and activates it", async () => {
-    const { knex, calls } = makeRecordingKnex([
-      { id: 5, automate: "youtube" },
-    ]);
+    const { knex, calls } = makeRecordingKnex([{ id: 5, automate: "youtube" }]);
     const channels = [{ id: 1, title: "c", videoId: "vid1" }];
     await updateChannels(knex, channels, { vid1: streamData });
     expect(calls.inserted).toHaveLength(0);
