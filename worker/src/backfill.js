@@ -85,7 +85,8 @@ export const backfillChannel = async (
       continue;
     }
     const created = new Date();
-    const [recordingId] = await knex
+    // knex 1+ returns rows ([{ id }]) from returning(), not bare ids.
+    const [{ id: recordingId }] = await knex
       .insert({
         ...values,
         recordingUrl: getYouTubeVideoUrlFromVideoId(videoId),
