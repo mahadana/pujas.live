@@ -9,8 +9,8 @@ and reversible.
 - `backend/`: Strapi 3 (Node 14), GraphQL, admin panel, `lib/init` (rewrites
   roles and settings on every boot)
 - `frontend/`: Next 10, React 17, MUI v4
-- `worker/`: Bull jobs on Redis (YouTube live detection, recording refresh,
-  error email). See `worker/README.md`; it has a backfill script.
+- `worker/`: Node 24. Bull jobs on Redis (YouTube live detection, recording
+  refresh, error email). See `worker/README.md`; it has a backfill script.
 - `shared/`: code used by all services
 - `server/`: production compose, Caddy, deploy scripts, backups
 - `docker/`, `docker-compose.yml`, `./task`: local dev
@@ -29,6 +29,9 @@ that succeeds but crashes at start takes the site down.
 - Never push or merge without the user asking. The user merges PRs.
 - Production images are old-Docker friendly: use Debian **bullseye** based
   images, not bookworm (`redis:latest` already broke this host). Pin versions.
+- A manual rollback (`docker tag <svc>:rollback <svc>:latest && docker-compose
+  up -d --no-build <svc>`) is undone by the next push of **any** branch, because
+  the webhook rebuilds `main`. Merge the revert PR to `main` promptly.
 - Public logs: https://pujas.live/logs/deploy/ and /logs/worker/. After a
   merge, check the deploy log finished before judging the result.
 
@@ -48,9 +51,26 @@ that succeeds but crashes at start takes the site down.
   docker volume rm pujas_lint_nm
   ```
 
-- CI (`.github/workflows/tests.yml`) runs ESLint and jest for each service on
-  Node 14. It does not run `next build`, `strapi build` or Docker builds.
+- CI (`.github/workflows/tests.yml`) runs ESLint and jest for each service
+  (Node 14, except the worker on Node 24). It does not run `next build`, `strapi build` or Docker builds.
 - Production uses old docker-compose 1.x: no `logs --since`; use `--tail`.
+
+- The worker is on Node 24 / npm 11, the rest on Node 14 / npm 6. npm 7+ links
+  `../shared` without installing its dependencies, so the worker's Dockerfile,
+  `docker/dev` and CI install `shared` separately. Don't bump `shared`'s
+  dependencies casually: the frontend and backend use it too (a newer
+  `slugify` already changed URLs).
+- Never run `npm install`/`npm update` in `shared/` with npm 7+: it rewrites
+  `shared/package-lock.json` to a format npm 6 cannot read, which breaks the CI
+  job and builds for the services still on Node 14. Use `npm ci` there.
+- Supply chain: `worker/.npmrc` and `shared/.npmrc` set `ignore-scripts=true`
+  (explicit `npm run`/`start`/`test` still work) and `min-release-age=7` (npm
+  11+ skips versions published in the last 7 days; npm 6 ignores it). For an
+  urgent fix use `--min-release-age=0`. The backend (Strapi's upload plugin
+  needs `sharp`'s install script, tests need `sqlite3`) and frontend are not
+  covered yet; they get it with their upgrades.
+- The worker image caps the V8 heap (`NODE_OPTIONS` in its Dockerfile) because
+  the droplet has only 2 GB of RAM. See "Memory" in `worker/README.md`.
 
 ## Secrets
 

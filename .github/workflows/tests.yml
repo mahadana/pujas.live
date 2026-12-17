@@ -15,6 +15,26 @@ jobs:
       - name: Run lint
         run: npm run eslint
 
+  # The jest jobs never build the Docker image, so build the worker image (the
+  # same Dockerfile production uses) and check its runtime dependencies resolve.
+  worker-image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build worker image
+        run: docker build -f worker/Dockerfile -t worker-ci .
+
+      - name: Check the runtime image loads the compiled code
+        run: >
+          docker run --rm worker-ci node -e
+          "require('./build/automate.js');
+          require('./build/backfill.js');
+          require('./build/errorcheck.js');
+          require('./build/youtube.js');
+          console.log('runtime imports ok')"
+
   jest-tests:
     runs-on: ubuntu-latest
 
@@ -35,15 +55,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, shared, worker]
+        include:
+          - service: backend
+            node: "14"
+          - service: frontend
+            node: "14"
+          - service: shared
+            node: "14"
+          - service: worker
+            node: "24"
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js 14.x
+      - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v4
         with:
-          node-version: "14"
+          node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: ${{ matrix.service }}/package-lock.json
 
@@ -56,6 +84,12 @@ jobs:
       - name: Install node modules
         run: npm clean-install
         working-directory: ${{ matrix.service }}
+
+      # npm 7+ links ../shared without installing its dependencies.
+      - name: Install shared node modules
+        if: matrix.service == 'worker'
+        run: npm clean-install
+        working-directory: shared
 
       - name: Run tests
         run: npm test
