@@ -9,8 +9,8 @@ and reversible.
 - `backend/`: Strapi 3 (Node 14), GraphQL, admin panel, `lib/init` (rewrites
   roles and settings on every boot)
 - `frontend/`: Next 10, React 17, MUI v4
-- `worker/`: Bull jobs on Redis (YouTube live detection, recording refresh,
-  error email). See `worker/README.md`; it has a backfill script.
+- `worker/`: Node 24. Bull jobs on Redis (YouTube live detection, recording
+  refresh, error email). See `worker/README.md`; it has a backfill script.
 - `shared/`: code used by all services
 - `server/`: production compose, Caddy, deploy scripts, backups
 - `docker/`, `docker-compose.yml`, `./task`: local dev
@@ -48,9 +48,17 @@ that succeeds but crashes at start takes the site down.
   docker volume rm pujas_lint_nm
   ```
 
-- CI (`.github/workflows/tests.yml`) runs ESLint and jest for each service on
-  Node 14. It does not run `next build`, `strapi build` or Docker builds.
+- CI (`.github/workflows/tests.yml`) runs ESLint and jest for each service
+  (Node 14, except the worker on Node 24). It does not run `next build`, `strapi build` or Docker builds.
 - Production uses old docker-compose 1.x: no `logs --since`; use `--tail`.
+
+- The worker is on Node 24 / npm 11, the rest on Node 14 / npm 6. npm 7+ links
+  `../shared` without installing its dependencies, so the worker's Dockerfile,
+  `docker/dev` and CI install `shared` separately. Don't bump `shared`'s
+  dependencies casually: the frontend and backend use it too (a newer
+  `slugify` already changed URLs).
+- The worker image caps the V8 heap (`NODE_OPTIONS` in its Dockerfile) because
+  the droplet has only 2 GB of RAM. See "Memory" in `worker/README.md`.
 
 ## Secrets
 

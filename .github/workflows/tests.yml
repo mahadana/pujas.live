@@ -35,15 +35,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, shared, worker]
+        include:
+          - service: backend
+            node: "14"
+          - service: frontend
+            node: "14"
+          - service: shared
+            node: "14"
+          - service: worker
+            node: "24"
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js 14.x
+      - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v4
         with:
-          node-version: "14"
+          node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: ${{ matrix.service }}/package-lock.json
 
@@ -56,6 +64,12 @@ jobs:
       - name: Install node modules
         run: npm clean-install
         working-directory: ${{ matrix.service }}
+
+      # npm 7+ links ../shared without installing its dependencies.
+      - name: Install shared node modules
+        if: matrix.service == 'worker'
+        run: npm clean-install
+        working-directory: shared
 
       - name: Run tests
         run: npm test

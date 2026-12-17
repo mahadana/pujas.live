@@ -62,7 +62,7 @@ services:
     restart: unless-stopped
 
   worker:
-    image: node:14-bullseye
+    image: node:24-bullseye
     command: /app/docker/start worker
     env_file: .env
     environment:

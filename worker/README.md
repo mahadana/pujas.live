@@ -101,6 +101,25 @@ curl -sL -A "Mozilla/5.0" https://www.youtube.com/channel/<id>/live \
 the tests with any non-empty `YOUTUBE_API_KEY` set; the download step needs one
 even for web pages.
 
+## Memory
+
+The production droplet has 2 GB of RAM in total, shared with every other
+service. Parsing one of YouTube's `/live` pages (about 1.3 MB of HTML) builds a
+large DOM, which is the worker's biggest memory use. Measured with a real page
+parsed 40 times in a loop:
+
+| Setup | Peak RSS |
+|---|---|
+| Old: Node 14, cheerio rc.5 | about 440 MB |
+| Node 24, cheerio 1.x, no cap | about 540 MB (the heap grows to fill the host) |
+| Node 24, `--max-old-space-size=192` (what the image uses) | about 350 MB |
+
+So the Dockerfile sets `NODE_OPTIONS=--max-old-space-size=192`. If the worker
+ever crashes with "JavaScript heap out of memory", raise that value rather than
+removing it. A cheaper long-term option is to find the canonical link with a
+regex instead of building a DOM for the whole page (it would cut the peak to a
+few tens of MB), at the cost of being less tolerant of markup changes.
+
 ## Backfilling recordings
 
 Recordings are only created when the worker sees a stream, so any period when

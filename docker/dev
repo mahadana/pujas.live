@@ -19,6 +19,10 @@ if [ ! -f "$INSTALL_MARKER" ] || \
    [ $(ls ../shared/node_modules | wc -l) = 0 ]; then
   echo "Installing node modules..."
   npm install --silent
+  # Newer npm (7+) links ../shared without installing its dependencies.
+  if [ $(ls ../shared/node_modules 2>/dev/null | wc -l) = 0 ]; then
+    (cd ../shared && npm install --silent)
+  fi
   touch "$INSTALL_MARKER"
 fi
 

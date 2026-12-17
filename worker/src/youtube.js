@@ -1,4 +1,4 @@
-import cheerio from "cheerio";
+import * as cheerio from "cheerio";
 import crypto from "crypto";
 import fetch from "cross-fetch";
 
