@@ -153,6 +153,71 @@ describe("updateChannels", () => {
     return { knex, updates };
   };
 
+  // A fake knex that mimics the calls updateChannelWithData makes, with the
+  // row-shaped result ([{ id }]) that knex 1+ returns from insert().returning().
+  const makeRecordingKnex = (existingRows = []) => {
+    const calls = { inserted: [], updates: [] };
+    const knex = (table) => ({
+      update: (values) => ({
+        where: async (column, value) => {
+          calls.updates.push({ table, values, column, value });
+        },
+      }),
+    });
+    knex.select = () => ({
+      from: () => ({ where: async () => existingRows }),
+    });
+    knex.insert = (row) => ({
+      into: () => ({
+        returning: async () => {
+          calls.inserted.push(row);
+          return [{ id: 77 }];
+        },
+      }),
+    });
+    return { knex, calls };
+  };
+  const streamData = {
+    snippet: { title: "Evening Puja", liveBroadcastContent: "upcoming" },
+    status: { embeddable: true },
+    liveStreamingDetails: { scheduledStartTime: "2026-12-18T03:00:00Z" },
+  };
+
+  test("a new stream creates a recording and activates it by numeric id", async () => {
+    const { knex, calls } = makeRecordingKnex();
+    const channels = [{ id: 1, title: "c", videoId: "vid1" }];
+    await updateChannels(knex, channels, { vid1: streamData });
+    expect(calls.inserted).toHaveLength(1);
+    expect(calls.inserted[0]).toMatchObject({
+      recordingUrl: "https://youtu.be/vid1",
+      channel: 1,
+      title: "Evening Puja",
+    });
+    expect(calls.updates).toEqual([
+      {
+        table: "channels",
+        values: { activeStream: 77 },
+        column: "id",
+        value: 1,
+      },
+    ]);
+    expect(typeof calls.updates[0].values.activeStream).toBe("number");
+  });
+
+  test("an existing stream updates its recording and activates it", async () => {
+    const { knex, calls } = makeRecordingKnex([
+      { id: 5, automate: "youtube" },
+    ]);
+    const channels = [{ id: 1, title: "c", videoId: "vid1" }];
+    await updateChannels(knex, channels, { vid1: streamData });
+    expect(calls.inserted).toHaveLength(0);
+    expect(calls.updates.map((u) => u.table)).toEqual([
+      "recordings",
+      "channels",
+    ]);
+    expect(calls.updates[1].values).toEqual({ activeStream: 5 });
+  });
+
   test("clears a stale activeStream when nothing is live", async () => {
     const { knex, updates } = makeKnex();
     const channels = [

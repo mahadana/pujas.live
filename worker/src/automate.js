@@ -213,7 +213,8 @@ const updateChannelWithData = async (knex, channel, data) => {
         .where("recordingUrl", recordingUrl);
       action = "updated";
     } else {
-      [recordingId] = await knex
+      // knex 1+ returns rows ([{ id }]) from returning(), not bare ids.
+      const [inserted] = await knex
         .insert({
           ...values,
           recordingUrl,
@@ -222,6 +223,7 @@ const updateChannelWithData = async (knex, channel, data) => {
         })
         .into("recordings")
         .returning("id");
+      recordingId = inserted.id;
       action = "created";
     }
     logger.info(

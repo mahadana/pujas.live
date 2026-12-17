@@ -58,7 +58,7 @@ const makeKnex = (existingIds = [], channels = []) => {
     into: () => ({
       returning: async () => {
         inserted.push(row);
-        return [1000 + inserted.length];
+        return [{ id: 1000 + inserted.length }];
       },
     }),
   });
