@@ -6,8 +6,10 @@ and reversible.
 
 ## Layout
 
-- `backend/`: Strapi 3 (Node 14), GraphQL, admin panel, `lib/init` (rewrites
-  roles and settings on every boot)
+- `backend/`: Strapi 3.6.11 (Node 14, the last v3; see `backend/README.md`),
+  GraphQL, admin panel, `lib/init` (rewrites roles and settings on every
+  boot). Uploads are restricted to images in the S3 provider, because anyone
+  can register and upload; keep `knex` pinned to 0.21.18 there.
 - `frontend/`: Next 10, React 17, MUI v4
 - `worker/`: Node 24. Bull jobs on Redis (YouTube live detection, recording
   refresh, error email). See `worker/README.md`; it has a backfill script.
