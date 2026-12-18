@@ -1,4 +1,4 @@
-FROM node:14
+FROM node:14.21.3-bullseye@sha256:c0bff0d29a742f40650d5f0305dd581351c10954e6cb6676fc96f47590b9666e
 RUN mkdir -p /app/shared /app/backend/public/uploads \
     /app/backend/providers/strapi-provider-upload-s3 && \
     chown -R node:node /app
