@@ -15,6 +15,11 @@ const { Readable } = require("stream");
 
 const { detectImage } = require("./detect-image");
 
+// `file.path` is a client-supplied folder name in Strapi 3. We never use it,
+// so only plain nested folder names are accepted ("../" is not).
+const SAFE_PATH = /^[\w-]+(\/[\w-]+)*$/;
+const hasUnsafePath = (file) => !!file.path && !SAFE_PATH.test(file.path);
+
 /**
  * @param binary Buffer
  * returns readableInstanceStream Readable
@@ -54,6 +59,10 @@ module.exports = {
             );
           }
 
+          if (hasUnsafePath(file)) {
+            return reject(new Error("Invalid upload path"));
+          }
+
           // upload file on S3 bucket
           let path = pathPrefix;
           path += file.path ? `${file.path}/` : "";
@@ -84,6 +93,10 @@ module.exports = {
       },
       delete(file, customParams = {}) {
         return new Promise((resolve, reject) => {
+          if (hasUnsafePath(file)) {
+            return reject(new Error("Invalid upload path"));
+          }
+
           // delete file on S3 bucket
           let path = pathPrefix;
           path += file.path ? `${file.path}/` : "";

@@ -118,6 +118,27 @@ describe("upload provider", () => {
     expect(s3.deleteObject.mock.calls[0][0].Key).toBe("uploads/abc123.png");
   });
 
+  test.each(["../evil", "a/../b", "/abs", "a b", "a//b", "x/"])(
+    "rejects unsafe upload path %j for upload and delete",
+    async (badPath) => {
+      await expect(
+        instance.upload(makeFile(PNG, ".png", { path: badPath }))
+      ).rejects.toThrow(/Invalid upload path/);
+      await expect(
+        instance.delete({ hash: "abc123", ext: ".png", path: badPath })
+      ).rejects.toThrow(/Invalid upload path/);
+      expect(s3.upload).not.toHaveBeenCalled();
+      expect(s3.deleteObject).not.toHaveBeenCalled();
+    }
+  );
+
+  test("accepts a plain nested folder path", async () => {
+    await instance.upload(makeFile(PNG, ".png", { path: "group_1/avatars" }));
+    expect(s3.upload.mock.calls[0][0].Key).toBe(
+      "uploads/group_1/avatars/abc123.png"
+    );
+  });
+
   test("detectImage returns null for non-buffers", () => {
     expect(detectImage("GIF89a")).toBeNull();
     expect(detectImage(undefined)).toBeNull();

@@ -26,10 +26,36 @@ provider `providers/strapi-provider-upload-s3/lib/index.js`:
 - `maxFileSize` in `config/middleware.js` is 10 MB. Uploads are buffered in
   memory on a 2 GB server, so keep it small.
 
+- `file.path` (a client-supplied folder name) must be plain `a/b` folder names;
+  `../` and similar are rejected for upload and delete.
+- Replacing a file (`POST /upload?id=<id>`) is admin-only. Strapi 3 has no
+  ownership check, and replace deletes the old objects from storage, so any
+  registered user could otherwise break another user's image. The route is
+  overridden in `extensions/upload/config/routes.json` with the policy
+  `config/policies/noReplaceUpload.js`. Deleting (`DELETE /files/:id`) needs
+  the `upload.destroy` permission, which `lib/init/permission.js` does not
+  grant to registered users; keep it that way.
+
 Rejected uploads surface as a generic HTTP 500 from Strapi. Nothing is stored.
 Tests: `tests/upload-provider.test.js`. Local dev uses Strapi's local provider
 unless the `S3_*` variables are set, so the S3 provider is not exercised by
 default in dev.
+
+### Known gaps
+
+- The 10 MB limit applies to REST uploads. GraphQL uploads (`mutation upload`)
+  go through `graphql-upload`, which has no size limit here and buffers the
+  file before the provider rejects it. A registered user could use that to
+  spend memory on the 2 GB server (a denial of service, not a content problem).
+  A Caddy `request_body { max_size }` on the API host would close it; Caddy
+  changes need their own careful PR (it is also the deploy webhook).
+- If `S3_ACCESS_KEY_ID` or `S3_SECRET_ACCESS_KEY` is empty, `config/plugins.js`
+  silently falls back to Strapi's local provider, which has none of these
+  checks. `server/docker-compose.yml` only fails when the variables are
+  *unset*, not when they are empty.
+- Only the file header is checked, so an image header followed by arbitrary
+  bytes is accepted. It is stored and served as an image (correct
+  `Content-Type`), which browsers do not execute.
 
 If you ever need more types (for example PDFs), add them to `detect-image.js`
 deliberately and serve them with `Content-Disposition: attachment`; never allow
