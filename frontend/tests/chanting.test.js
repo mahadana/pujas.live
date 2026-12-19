@@ -357,12 +357,12 @@ describe("makeLoop", () => {
 
     loop.start();
     expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
-    expect(window.requestAnimationFrame).toBeCalledWith(loop.loop);
+    expect(window.requestAnimationFrame).toHaveBeenCalledWith(loop.loop);
     expect(loop.request).toBe("abc");
     window.requestAnimationFrame.mockClear();
 
     loop.stop();
-    expect(window.cancelAnimationFrame).toBeCalledWith("abc");
+    expect(window.cancelAnimationFrame).toHaveBeenCalledWith("abc");
     expect(window.requestAnimationFrame).not.toHaveBeenCalled();
     expect(loop.request).toBeNull();
   });
@@ -393,7 +393,7 @@ describe("makeLoop", () => {
     loop.start();
     expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
     expect(window.performance.now).not.toHaveBeenCalled();
-    expect(window.requestAnimationFrame).toBeCalledWith(loop.loop);
+    expect(window.requestAnimationFrame).toHaveBeenCalledWith(loop.loop);
     expect(loop.duration).toBe(0);
     expect(loop.elapsed).toBe(0);
     expect(loop.timestamp).toBe(null);

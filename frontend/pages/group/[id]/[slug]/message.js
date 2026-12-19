@@ -3,7 +3,6 @@ import { useRouter } from "next/router";
 
 import GroupMessageContent from "@/components/GroupMessageContent";
 import PageLayout from "@/components/PageLayout";
-import { withApollo } from "@/lib/apollo";
 import { GROUP_QUERY } from "@/lib/schema";
 
 const GroupMessagePage = () => {
@@ -21,4 +20,4 @@ const GroupMessagePage = () => {
   );
 };
 
-export default withApollo()(GroupMessagePage);
+export default GroupMessagePage;

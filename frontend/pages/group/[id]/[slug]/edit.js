@@ -3,7 +3,6 @@ import { useRouter } from "next/router";
 
 import GroupEditContent from "@/components/GroupEditContent";
 import PageLayout from "@/components/PageLayout";
-import { withApollo } from "@/lib/apollo";
 import { GROUP_QUERY } from "@/lib/schema";
 
 const GroupEditPage = () => {
@@ -21,4 +20,4 @@ const GroupEditPage = () => {
   );
 };
 
-export default withApollo()(GroupEditPage);
+export default GroupEditPage;

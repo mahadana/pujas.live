@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { useChantingBooksModal } from "@/components/ChantingBooksModal";
 import HomeContent from "@/components/HomeContent";
 import PageLayout from "@/components/PageLayout";
-import { apolloClient } from "@/lib/apollo";
+import { getApolloClient } from "@/lib/apollo";
 import { HOME_QUERY } from "@/lib/schema";
 
 const fetchHomeResult = async () =>
-  await apolloClient.query({
+  await getApolloClient().query({
     fetchPolicy: "network-only",
     query: HOME_QUERY,
   });
@@ -81,8 +81,17 @@ export const getStaticProps = async () => {
       loading: true,
     };
   }
+  // Only plain fields: a newer Apollo may add `undefined` ones, which Next
+  // refuses to serialize (and the page would silently keep its old result).
   return {
-    props: { staticResult },
+    props: {
+      staticResult: {
+        called: true,
+        data: staticResult.data,
+        error: false,
+        loading: Boolean(staticResult.loading),
+      },
+    },
     revalidate: 10,
   };
 };

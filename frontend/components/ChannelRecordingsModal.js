@@ -11,7 +11,7 @@ import ChannelRecordingsList from "@/components/ChannelRecordingsList";
 import CloseButtonLink from "@/components/CloseButtonLink";
 import Loading from "@/components/Loading";
 import Title from "@/components/Title";
-import { apolloClient } from "@/lib/apollo";
+import { getApolloClient } from "@/lib/apollo";
 import { CHANNEL_QUERY } from "@/lib/schema";
 import { useEffect } from "react";
 
@@ -69,7 +69,7 @@ const ChannelRecordingsModal = ({ children }) => {
         setQueryResult({ loading: true });
         try {
           setQueryResult(
-            await apolloClient.query({
+            await getApolloClient().query({
               fetchPolicy: "network-only",
               query: CHANNEL_QUERY,
               variables: { id: channelId, time: new Date().toISOString() },

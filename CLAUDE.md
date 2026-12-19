@@ -10,7 +10,8 @@ and reversible.
   GraphQL, admin panel, `lib/init` (rewrites roles and settings on every
   boot). Uploads are restricted to images in the S3 provider, because anyone
   can register and upload; keep `knex` pinned to 0.21.18 there.
-- `frontend/`: Next 10, React 17, MUI v4
+- `frontend/`: Next 16 (Pages Router, webpack), React 18 (stuck there: MUI v4),
+  MUI v4, Node 24. See `frontend/README.md`.
 - `worker/`: Node 24. Bull jobs on Redis (YouTube live detection, recording
   refresh, error email). See `worker/README.md`; it has a backfill script.
 - `shared/`: code used by all services
@@ -54,25 +55,31 @@ that succeeds but crashes at start takes the site down.
   ```
 
 - CI (`.github/workflows/tests.yml`) runs ESLint and jest for each service
-  (Node 14, except the worker on Node 24). It does not run `next build`, `strapi build` or Docker builds.
+  (Node 14, except the worker and frontend on Node 24). Image jobs also build
+  the worker, frontend (with a 900 MB memory limit) and backend Dockerfiles with
+  the legacy builder, as the droplet does. It does not run `strapi build` itself
+  outside the backend image build.
 - Production uses old docker-compose 1.x: no `logs --since`; use `--tail`.
 
-- The worker is on Node 24 / npm 11, the rest on Node 14 / npm 6. npm 7+ links
-  `../shared` without installing its dependencies, so the worker's Dockerfile,
-  `docker/dev` and CI install `shared` separately. Don't bump `shared`'s
+- The worker and frontend are on Node 24 / npm 11, the backend on Node 14 /
+  npm 6. npm 7+ links `../shared` without installing its dependencies, so their
+  Dockerfiles, `docker/dev` and CI install `shared` separately. Don't bump `shared`'s
   dependencies casually: the frontend and backend use it too (a newer
   `slugify` already changed URLs).
 - Never run `npm install`/`npm update` in `shared/` with npm 7+: it rewrites
   `shared/package-lock.json` to a format npm 6 cannot read, which breaks the CI
   job and builds for the services still on Node 14. Use `npm ci` there.
-- Supply chain: `worker/.npmrc` and `shared/.npmrc` set `ignore-scripts=true`
+- Supply chain: `worker/.npmrc`, `frontend/.npmrc` and `shared/.npmrc` set `ignore-scripts=true`
   (explicit `npm run`/`start`/`test` still work) and `min-release-age=7` (npm
   11+ skips versions published in the last 7 days; npm 6 ignores it). For an
   urgent fix use `--min-release-age=0`. The backend (Strapi's upload plugin
-  needs `sharp`'s install script, tests need `sqlite3`) and frontend are not
-  covered yet; they get it with their upgrades.
-- The worker image caps the V8 heap (`NODE_OPTIONS` in its Dockerfile) because
-  the droplet has only 2 GB of RAM. See "Memory" in `worker/README.md`.
+  needs `sharp`'s install script, tests need `sqlite3`) is not covered yet.
+- The worker and frontend images cap the V8 heap (`NODE_OPTIONS` in their
+  Dockerfiles) because the droplet has only 2 GB of RAM. See "Memory" in
+  `worker/README.md`. The frontend build is capped too (`experimental.cpus` in
+  `frontend/next.config.js`).
+- The frontend cannot go past React 18 until MUI v4 is replaced; read
+  `frontend/README.md` before upgrading Next or React.
 
 ## Secrets
 

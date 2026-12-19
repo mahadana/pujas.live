@@ -1,6 +1,5 @@
 import PageLayout from "@/components/PageLayout";
 import RegisterContent from "@/components/auth/RegisterContent";
-import { withApollo } from "@/lib/apollo";
 
 const RegisterPage = () => (
   <PageLayout title="Create Account" userButton={false}>
@@ -8,4 +7,4 @@ const RegisterPage = () => (
   </PageLayout>
 );
 
-export default withApollo()(RegisterPage);
+export default RegisterPage;

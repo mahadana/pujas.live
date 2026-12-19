@@ -1,7 +1,7 @@
 import JsCookie from "js-cookie";
 import { useEffect, useState } from "react";
 
-import { apolloClient } from "@/lib/apollo";
+import { getApolloClient } from "@/lib/apollo";
 import { ME_QUERY } from "@/lib/schema";
 import { UserContext } from "@/lib/user";
 
@@ -12,7 +12,7 @@ const loadUser = ({ setUser, setUserError, setUserLoading, user }) => {
   }
   (async () => {
     try {
-      const result = await apolloClient.query({
+      const result = await getApolloClient().query({
         fetchPolicy: "network-only",
         query: ME_QUERY,
       });

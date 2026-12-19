@@ -3,7 +3,6 @@ import { useRouter } from "next/router";
 
 import ChannelRecordingsContent from "@/components/ChannelRecordingsContent";
 import PageLayout from "@/components/PageLayout";
-import { withApollo } from "@/lib/apollo";
 import { CHANNEL_QUERY } from "@/lib/schema";
 import { useEffect } from "react";
 
@@ -28,4 +27,4 @@ const ChannelRecordingsPage = () => {
   );
 };
 
-export default withApollo()(ChannelRecordingsPage);
+export default ChannelRecordingsPage;

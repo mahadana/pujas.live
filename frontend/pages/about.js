@@ -2,15 +2,14 @@ import Box from "@material-ui/core/Box";
 import Container from "@material-ui/core/Container";
 import { makeStyles } from "@material-ui/core/styles";
 import Typography from "@material-ui/core/Typography";
-import ReactPlayer from "react-player";
 
+import ClientReactPlayer from "@/components/ClientReactPlayer";
 import ExternalLinkIcon from "@/components/icon/ExternalLinkIcon";
 import Link from "@/components/Link";
 import PageHeading from "@/components/PageHeading";
 import PageLayout from "@/components/PageLayout";
 import SiteMessageContent from "@/components/SiteMessageContent";
 import Title from "@/components/Title";
-import { withApollo } from "@/lib/apollo";
 import { siteName } from "@/lib/util";
 
 const useStyles = makeStyles((theme) => ({
@@ -44,7 +43,7 @@ const About = () => {
         <>
           <PageHeading>How to Use</PageHeading>
           <Box className={classes.player}>
-            <ReactPlayer
+            <ClientReactPlayer
               controls={true}
               height="100%"
               width="100%"
@@ -55,7 +54,7 @@ const About = () => {
         <>
           <PageHeading>Using the Group feature</PageHeading>
           <Box className={classes.player}>
-            <ReactPlayer
+            <ClientReactPlayer
               controls={true}
               height="100%"
               width="100%"
@@ -108,4 +107,4 @@ const About = () => {
   );
 };
 
-export default withApollo()(About);
+export default About;

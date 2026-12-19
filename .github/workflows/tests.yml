@@ -35,6 +35,72 @@ jobs:
           require('./build/youtube.js');
           console.log('runtime imports ok')"
 
+  # The droplet builds with docker-compose 1.x, which uses the legacy (non
+  # BuildKit) builder, so build the images that way here too. Like the worker
+  # job above, this checks the real production Dockerfiles, which the jest jobs
+  # never build.
+  frontend-image:
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_BUILDKIT: "0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The memory limit (no swap) guards the 2 GB droplet, which builds this
+      # image too: a build that needs more than this could get other containers
+      # killed there. It passes at 550 MB locally.
+      - name: Build frontend image
+        run: >
+          docker build --memory 900m --memory-swap 900m
+          -f frontend/Dockerfile -t frontend-ci
+          --build-arg BACKEND_URL=http://backend:1337
+          --build-arg HCAPTCHA_SITE_KEY=ci
+          --build-arg PLAUSIBLE_DOMAIN_KEY=localhost
+          --build-arg PLAUSIBLE_URL=https://plausible.example
+          --build-arg S3_BUCKET=
+          --build-arg S3_ENDPOINT=
+          --build-arg SITE_NAME=Pujas.ci
+          .
+
+      # There is no backend here: the pages must still render (with their
+      # loading state) and the server log must stay clean.
+      - name: Start it and fetch pages
+        run: |
+          docker run -d --name frontend-ci -p 3000:3000 frontend-ci
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://localhost:3000/about && break
+            sleep 1
+          done
+          failed=0
+          for path in / /about /chanting /recording/1/x /auth/login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path")
+            echo "$path -> $code"
+            [ "$code" = 200 ] || failed=1
+          done
+          docker logs frontend-ci
+          if ! curl -s http://localhost:3000/about | grep -q 'How to Use'; then
+            echo 'The /about page did not render its content'
+            failed=1
+          fi
+          if docker logs frontend-ci 2>&1 | grep -Ei 'error|cannot find module|unhandled'; then
+            failed=1
+          fi
+          exit $failed
+
+  backend-image:
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_BUILDKIT: "0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Runs `strapi build`, which needs the dependencies a production install
+      # has (it once failed for a missing @babel/core).
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t backend-ci .
+
   jest-tests:
     runs-on: ubuntu-latest
 
@@ -59,7 +125,7 @@ jobs:
           - service: backend
             node: "14"
           - service: frontend
-            node: "14"
+            node: "24"
           - service: shared
             node: "14"
           - service: worker
@@ -87,7 +153,7 @@ jobs:
 
       # npm 7+ links ../shared without installing its dependencies.
       - name: Install shared node modules
-        if: matrix.service == 'worker'
+        if: matrix.service == 'worker' || matrix.service == 'frontend'
         run: npm clean-install
         working-directory: shared
 
