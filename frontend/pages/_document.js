@@ -4,6 +4,7 @@ import { ServerStyleSheets } from "@material-ui/core/styles";
 import Document, { Html, Head, Main, NextScript } from "next/document";
 import React from "react";
 
+import { plausibleUrl, plausibleDomainKey } from "@/lib/plausible";
 import theme from "@/lib/theme";
 
 export default class MyDocument extends Document {
@@ -13,6 +14,12 @@ export default class MyDocument extends Document {
         <Head>
           {/* PWA primary color */}
           <meta name="theme-color" content={theme.palette.primary.main} />
+          <script
+            async
+            defer
+            data-domain={plausibleDomainKey}
+            src={`${plausibleUrl}/js/plausible.js`}
+          />
         </Head>
         <body>
           <Main />

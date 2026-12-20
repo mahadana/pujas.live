@@ -5,7 +5,7 @@ import { useField } from "formik";
 import { useState } from "react";
 
 import UploadImage from "@/components/UploadImage";
-import { apolloClient } from "@/lib/apollo";
+import { getApolloClient } from "@/lib/apollo";
 import { UPLOAD_MUTATION } from "@/lib/schema";
 
 const useStyles = makeStyles((theme) => ({
@@ -43,7 +43,7 @@ const UploadImageField = ({ label, name }) => {
       }
       setUploading(true);
       try {
-        const result = await apolloClient.mutate({
+        const result = await getApolloClient().mutate({
           mutation: UPLOAD_MUTATION,
           variables: { file },
         });

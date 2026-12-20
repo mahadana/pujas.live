@@ -3,7 +3,6 @@ import { useRouter } from "next/router";
 
 import PageLayout from "@/components/PageLayout";
 import RecordingContent from "@/components/RecordingContent";
-import { withApollo } from "@/lib/apollo";
 import { RECORDING_QUERY } from "@/lib/schema";
 
 const RecordingPage = () => {
@@ -20,4 +19,4 @@ const RecordingPage = () => {
   );
 };
 
-export default withApollo()(RecordingPage);
+export default RecordingPage;

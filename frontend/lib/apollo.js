@@ -1,7 +1,6 @@
-import { withApollo as nextApollo } from "next-apollo";
 import { ApolloClient, InMemoryCache } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
-import { createUploadLink } from "apollo-upload-client";
+import createUploadLink from "apollo-upload-client/createUploadLink.mjs";
 import JsCookie from "js-cookie";
 
 import { apiUrl } from "@/lib/util";
@@ -29,9 +28,23 @@ const authLink = setContext((_, { headers }) => {
   }
 });
 
-export const apolloClient = new ApolloClient({
-  cache: new InMemoryCache(),
-  link: authLink.concat(httpLink),
-});
+const createApolloClient = () =>
+  new ApolloClient({
+    cache: new InMemoryCache(),
+    link: authLink.concat(httpLink),
+  });
 
-export const withApollo = nextApollo(apolloClient);
+let browserClient = null;
+
+// On the server (getStaticProps) every call gets a fresh client, so cached data
+// is never shared between requests. In the browser there is one client, and so
+// one cache, for the whole session.
+export const getApolloClient = () => {
+  if (typeof window === "undefined") {
+    return createApolloClient();
+  }
+  if (!browserClient) {
+    browserClient = createApolloClient();
+  }
+  return browserClient;
+};

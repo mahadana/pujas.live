@@ -1,6 +1,5 @@
 import AccountContent from "@/components/auth/AccountContent";
 import PageLayout from "@/components/PageLayout";
-import { withApollo } from "@/lib/apollo";
 
 const AccountPage = () => (
   <PageLayout requireUser title="Account">
@@ -8,4 +7,4 @@ const AccountPage = () => (
   </PageLayout>
 );
 
-export default withApollo()(AccountPage);
+export default AccountPage;

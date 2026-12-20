@@ -22,9 +22,10 @@ services:
     working_dir: /app/backend
 
   frontend:
-    image: node:14-bullseye
+    image: node:24-bullseye
     command: /app/docker/start frontend
     environment:
+      NEXT_TELEMETRY_DISABLED: "1"
       npm_config_python: /usr/bin/python3
       NEXT_PUBLIC_BACKEND_URL: ${BACKEND_URL:-http://localhost:1337}
       NEXT_PUBLIC_HCAPTCHA_SITE_KEY: ${HCAPTCHA_SITE_KEY:-}

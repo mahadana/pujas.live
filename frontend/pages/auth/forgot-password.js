@@ -1,6 +1,5 @@
 import ForgotPasswordContent from "@/components/auth/ForgotPasswordContent";
 import PageLayout from "@/components/PageLayout";
-import { withApollo } from "@/lib/apollo";
 
 const ForgotPasswordPage = () => (
   <PageLayout title="Forgot Password" userButton={false}>
@@ -8,4 +7,4 @@ const ForgotPasswordPage = () => (
   </PageLayout>
 );
 
-export default withApollo()(ForgotPasswordPage);
+export default ForgotPasswordPage;
